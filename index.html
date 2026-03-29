@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Carton Booking</title>
+    <style>
+        body, button, input, select, table, p, div, span { font-family: 'Aparajita', serif; font-size: 20px; }
+        body { margin: 0; background-color: #f4f7f6; color: #333; }
+        .header-main { background: #dfe6e9; padding: 5px 40px; border-bottom: 2px solid #b2bec3; }
+        .header-main h1 { margin: 5px 0 0 0; }
+        .header-main h3 { margin: 0 0 5px 0; }
+        .container { padding: 30px; }
+        .section-box { background: #fff; padding: 25px; border-radius: 5px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .row { display: flex; gap: 15px; margin-bottom: 20px; align-items: flex-end; flex-wrap: wrap; }
+        select, input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; outline: none; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+        th, td { border: 1px solid #bdc3c7; padding: 6px; text-align: center; font-size: 16px; }
+        th { background-color: #ecf0f1; font-weight: bold; }
+        .btn { padding: 10px 20px; border: none; cursor: pointer; font-weight: bold; border-radius: 4px; transition: 0.3s; }
+        .btn-save { background: #27ae60; color: #fff; }
+        .btn-summary { background: #2980b9; color: #fff; }
+        .btn-refresh { background: #d63031; color: white; }
+        .btn-floor { background: #34495e; color: white; }
+        .btn-pppl { background: #0984e3; color: white; }
+        .btn-cancel { background: #fab1a0; color: #2d3436; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 5000; }
+        .msg-box-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; width: 400px; padding: 20px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); border: 1px solid #ddd; }
+        .msg-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; padding: 20px; border-radius: 8px; z-index: 1000; box-shadow: 0 0 40px rgba(0,0,0,0.5); width: 98%; max-height: 90vh; overflow-y: auto; }
+        .hidden { display: none; }
+        .icon { cursor: pointer; font-size: 18px; font-weight: bold; padding: 2px 5px; border-radius: 3px; }
+        .delete-icon { color: #eb4d4b; }
+        .edit-icon { color: #0984e3; border: 1px solid #0984e3; font-size: 14px; text-decoration: none; }
+        #listContent { max-height: 70vh; overflow-y: auto; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div id="msgOverlay" class="overlay">
+    <div class="msg-box-center">
+        <h3 id="msgTitle">Notification</h3>
+        <p id="msgText"></p>
+        <div id="secureFields" class="hidden">
+            <label>Password:</label><br>
+            <input type="password" id="adminPass" style="width:95%; margin-top:5px;" placeholder="Enter Password">
+        </div>
+        <div class="msg-footer">
+            <button class="btn btn-cancel" id="msgCancelBtn" onclick="closeMsg()">Cancel</button>
+            <button class="btn btn-save" id="confirmBtn">OK</button>
+        </div>
+    </div>
+</div>
+
+<div id="entryPage">
+    <div class="header-main"><h1>Flamingo Fashion Ltd</h1><h3>Carton Booking & Balance</h3></div>
+    <div class="container">
+        <div class="section-box">
+            <input type="hidden" id="editRowIndex" value="-1">
+            <div class="row">
+                <div><label>Type</label><br><select id="bookingType"><option>Floor Booking</option><option>PPPL Received</option></select></div>
+                <div><label>Carton Size</label><br>
+                    <div style="display:flex; align-items:center;">
+                        <select id="cartonSize" style="width:180px;"><option value="">Select Size</option></select>
+                        <span class="icon edit-icon" style="margin-left:8px;" onclick="openModal('sizeModal')" title="Manage Sizes">EDIT</span>
+                    </div>
+                </div>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>Date</th><th>TR No</th><th>Order No</th><th>Unit</th><th>38NP</th><th>38PP</th><th>35NP</th><th>35PP</th><th>30NP</th><th>30PP</th><th>25NP</th><th>20NP</th><th>Total</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><input type="date" id="autoDate"></td>
+                        <td><input type="text" id="trNo" style="width:60px;"></td>
+                        <td><input type="text" id="orderNo" style="width:80px;"></td>
+                        <td><select id="unitName"><option value="">Unit</option><option>Unit-01</option><option>Unit-02</option><option>Unit-03</option><option>Unit-04</option><option>Unit-05</option></select></td>
+                        <td><input type="number" class="qty" style="width:40px;"></td><td><input type="number" class="qty" style="width:40px;"></td>
+                        <td><input type="number" class="qty" style="width:40px;"></td><td><input type="number" class="qty" style="width:40px;"></td>
+                        <td><input type="number" class="qty" style="width:40px;"></td><td><input type="number" class="qty" style="width:40px;"></td>
+                        <td><input type="number" class="qty" style="width:40px;"></td><td><input type="number" class="qty" style="width:40px;"></td>
+                        <td><input type="text" id="rowTotal" readonly style="width:60px; background:#eee;"></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div style="margin-top:20px; display:flex; gap:10px;">
+                <button class="btn btn-save" id="saveBtn" onclick="saveEntry()">Save Data</button>
+                <button class="btn btn-cancel hidden" id="cancelEditBtn" onclick="resetForm()">Cancel Edit</button>
+                <button class="btn btn-summary" onclick="goToSummary()">Summary</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="summaryPage" class="hidden">
+    <div class="header-main"><h1>Flamingo Fashion Ltd</h1><h3>Carton Booking & Balance</h3></div>
+    <div class="container">
+        <div class="section-box">
+            <div class="row">
+                <select id="sumSizeFilter" onchange="runSummary()"></select>
+                <select id="sumUnitFilter" onchange="runSummary()"><option value="">Select Unit</option><option value="Unit-01">Unit-01</option><option value="Unit-02">Unit-02</option><option value="Unit-03">Unit-03</option><option value="Unit-04">Unit-04</option><option value="Unit-05">Unit-05</option></select>
+                <input type="text" id="searchOrder" placeholder="Search Order..." oninput="runSummary()">
+                <button class="btn btn-refresh" onclick="refreshSummary()">Refresh</button>
+                <button class="btn btn-floor" onclick="showDataList('Floor Booking')">Floor Booking List</button>
+                <button class="btn btn-pppl" onclick="showDataList('PPPL Received')">PPPL Received List</button>
+            </div>
+            <div id="summaryArea" class="hidden">
+                <table>
+                    <thead><tr style="background:#dfe6e9;"><th>Size</th><th>Type</th><th>38N</th><th>38P</th><th>35N</th><th>35P</th><th>30N</th><th>30P</th><th>25N</th><th>20N</th><th>(+)</th><th>(-)</th></tr></thead>
+                    <tbody id="summaryTableBody"></tbody>
+                </table>
+            </div>
+            <div id="noDataFound" class="hidden" style="color:red; text-align:center; padding:10px;">No match found!</div>
+            <br><button class="btn btn-cancel" style="background:#636e72; color:white;" onclick="goBackToEntry()">Back</button>
+        </div>
+    </div>
+</div>
+
+<div id="dataListModal" class="modal">
+    <div style="display:flex; justify-content:space-between; position: sticky; top: 0; background: white; padding: 10px 0;"><strong id="listTitle" style="font-size:24px;">Details</strong><span onclick="closeModal('dataListModal')" style="cursor:pointer;color:red; font-size: 30px; font-weight:bold;">&times;</span></div>
+    <div id="listContent"></div>
+</div>
+
+<div id="sizeModal" class="modal" style="width:380px;">
+    <div style="display:flex; justify-content:space-between;"><strong>Manage Sizes</strong><span onclick="closeModal('sizeModal')" style="cursor:pointer;color:red;font-weight:bold;">&times;</span></div>
+    <hr>
+    <div style="display:flex; gap:5px; margin-bottom: 15px;">
+        <input type="text" id="newSizeInput" placeholder="Type Size..." style="flex:1;">
+        <button class="btn-save" style="padding: 5px 15px;" onclick="addNewSize()">Add</button>
+    </div>
+    <div id="sizeListContainer" style="max-height:250px; overflow-y:auto; border: 1px solid #eee;"></div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxBvGOCzDwpMUBNaKsxd6KZ5t5kOn6p8IFCce0VEs9wJ1HJI1fp7RP_JnvQgh5DqodG/exec"; 
+    document.getElementById('autoDate').valueAsDate = new Date();
+    let db = { sizes: [], entries: [] };
+    let savedPass = localStorage.getItem('flam_user_pass');
+
+    async function fetchCloudData() {
+        try {
+            const res = await fetch(SCRIPT_URL + "?action=read");
+            const data = await res.json();
+            db.entries = data.entries.map((r) => ({
+                type: r[0], size: r[1], date: r[2], tr: r[3], order: String(r[4]).trim(), unit: r[5],
+                vals: [r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13]], total: r[14], rowId: r[15]
+            }));
+            db.sizes = data.sizes;
+            updateDropdowns();
+        } catch(e) { console.log("Fetch Error", e); }
+    }
+    fetchCloudData();
+
+    const qtyInputs = document.querySelectorAll('.qty');
+    qtyInputs.forEach(i => i.oninput = () => {
+        let t = 0; qtyInputs.forEach(q => t += Number(q.value || 0));
+        document.getElementById('rowTotal').value = t;
+    });
+
+    function showMsg(title, text, type, callback) {
+        document.getElementById('msgTitle').innerText = title;
+        document.getElementById('msgText').innerText = text;
+        document.getElementById('msgOverlay').style.display = 'block';
+        const secure = document.getElementById('secureFields');
+        const cancelBtn = document.getElementById('msgCancelBtn');
+        if(type === 'info') cancelBtn.classList.add('hidden'); else cancelBtn.classList.remove('hidden');
+        if(type === 'secure') secure.classList.remove('hidden'); else secure.classList.add('hidden');
+        
+        document.getElementById('confirmBtn').onclick = () => {
+            if(type === 'secure') {
+                let p = document.getElementById('adminPass').value;
+                if(!savedPass) { localStorage.setItem('flam_user_pass', p); savedPass=p; callback(); closeMsg(); }
+                else if(p === savedPass) { callback(); closeMsg(); } else alert("Wrong Password!");
+            } else { if(callback) callback(); closeMsg(); }
+        };
+    }
+
+    function closeMsg() { document.getElementById('msgOverlay').style.display = 'none'; document.getElementById('adminPass').value = ""; }
+    function openModal(id) { document.getElementById(id).style.display = 'block'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function goBackToEntry() { document.getElementById('summaryPage').classList.add('hidden'); document.getElementById('entryPage').classList.remove('hidden'); }
+
+    async function saveEntry() {
+        let sz = document.getElementById('cartonSize').value;
+        let un = document.getElementById('unitName').value;
+        
+        if(!sz || !un) { 
+            showMsg("Missing Info", "Please select Carton Size and Unit Name first.", "info"); 
+            return; 
+        }
+        
+        const entry = {
+            action: document.getElementById('editRowIndex').value == "-1" ? "insert" : "update",
+            rowIndex: document.getElementById('editRowIndex').value,
+            type: document.getElementById('bookingType').value, size: sz,
+            date: document.getElementById('autoDate').value, tr: document.getElementById('trNo').value,
+            order: document.getElementById('orderNo').value.trim(), unit: un,
+            vals: Array.from(qtyInputs).map(q => Number(q.value || 0)), total: Number(document.getElementById('rowTotal').value)
+        };
+
+        showMsg("Saving", "Updating database, please wait...", "info");
+        
+        if(entry.action === "insert") {
+            db.entries.push({...entry, rowId: Date.now()}); 
+        }
+
+        fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(entry) }).then(() => {
+            resetForm(); 
+            closeMsg();
+            fetchCloudData();
+        });
+    }
+
+    async function deleteEntry(rowId) {
+        db.entries = db.entries.filter(e => e.rowId != rowId);
+        showDataList(document.getElementById('listTitle').innerText.split(' ')[0] + ' Booking'); 
+        fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({action: "deleteRow", rowIndex: rowId}) }).then(() => fetchCloudData());
+    }
+
+    async function deleteSize(z) {
+        showMsg("Processing", "Deleting size and all related data...", "info");
+        db.sizes = db.sizes.filter(s => s != z);
+        db.entries = db.entries.filter(e => e.size != z);
+        updateDropdowns();
+        fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({action: "deleteSize", size: z}) }).then(() => { closeMsg(); fetchCloudData(); });
+    }
+
+    function updateDropdowns() {
+        ['cartonSize', 'sumSizeFilter'].forEach(id => {
+            let s = document.getElementById(id); 
+            let currentVal = s.value;
+            s.innerHTML = '<option value="">Select Size</option>';
+            db.sizes.forEach(z => s.add(new Option(z, z)));
+            s.value = currentVal;
+        });
+
+        document.getElementById('sizeListContainer').innerHTML = db.sizes.map((z) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-bottom:1px solid #eee;">
+                <span>${z}</span>
+                <span class="icon delete-icon" onclick="showMsg('Delete Secure','Delete ${z} and all related data?','secure', ()=>deleteSize('${z}'))">DELETE</span>
+            </div>
+        `).join('');
+    }
+
+    function resetForm() {
+        document.getElementById('trNo').value=''; document.getElementById('orderNo').value='';
+        qtyInputs.forEach(q=>q.value=''); document.getElementById('rowTotal').value='';
+        document.getElementById('editRowIndex').value = "-1";
+        document.getElementById('saveBtn').innerText = "Save Data";
+        document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    function runSummary() {
+        let sz = document.getElementById('sumSizeFilter').value, un = document.getElementById('sumUnitFilter').value, ord = document.getElementById('searchOrder').value.trim();
+        if(!sz && !un && !ord) return;
+        let filtered = db.entries.filter(e => (!sz || e.size == sz) && (!un || e.unit == un) && (!ord || e.order.toLowerCase() === ord.toLowerCase()));
+        if(filtered.length === 0) { document.getElementById('summaryArea').classList.add('hidden'); document.getElementById('noDataFound').classList.remove('hidden'); return; }
+        document.getElementById('summaryArea').classList.remove('hidden'); document.getElementById('noDataFound').classList.add('hidden');
+        
+        const getSum = (t) => {
+            let res = new Array(8).fill(0), tot = 0;
+            filtered.filter(e => e.type == t).forEach(e => { e.vals.forEach((v, i) => res[i] += Number(v)); tot += Number(e.total); });
+            return {vals: res, total: tot};
+        };
+        let f = getSum('Floor Booking'), p = getSum('PPPL Received'), bVals = p.vals.map((v, i) => v - f.vals[i]);
+        let pT = 0, mT = 0; bVals.forEach(v => { if(v > 0) pT += v; else if(v < 0) mT += v; });
+        
+        document.getElementById('summaryTableBody').innerHTML = `
+            <tr><td rowspan="3"><strong>${sz || 'All'}</strong></td><td>Floor</td>${f.vals.map(v => `<td>${v}</td>`).join('')}<td>-</td><td>-</td></tr>
+            <tr><td>PPPL</td>${p.vals.map(v => `<td>${v}</td>`).join('')}<td>-</td><td>-</td></tr>
+            <tr style="background:#fff9db; font-weight:bold;"><td>Bal</td>${bVals.map(v => `<td>${v > 0 ? '+'+v : v}</td>`).join('')}<td style="color:green;">${pT}</td><td style="color:red;">${mT}</td></tr>`;
+    }
+
+    function showDataList(type) {
+        document.getElementById('listTitle').innerText = type + " List";
+        let data = db.entries.filter(e => e.type == type);
+        let html = `<table><thead><tr style="background:#f1f2f6;"><th>Date</th><th>TR No</th><th>Order No</th><th>Unit</th><th>Size</th><th>38N</th><th>38P</th><th>35N</th><th>35P</th><th>30N</th><th>30P</th><th>25N</th><th>20N</th><th>Total</th><th>Action</th></tr></thead><tbody>`;
+        data.reverse().forEach((e) => {
+            html += `<tr>
+                <td>${e.date}</td>
+                <td>${e.tr || '-'}</td>
+                <td>${e.order}</td>
+                <td>${e.unit}</td>
+                <td>${e.size}</td>
+                ${e.vals.map(v => `<td>${v}</td>`).join('')}
+                <td style="font-weight:bold;">${e.total}</td>
+                <td>
+                    <span class="icon edit-icon" onclick="editData(${e.rowId})">EDIT</span> 
+                    <span class="icon delete-icon" onclick="showMsg('Delete','Confirm?','secure', ()=>deleteEntry(${e.rowId}))">DEL</span>
+                </td>
+            </tr>`;
+        });
+        document.getElementById('listContent').innerHTML = data.length ? html + "</tbody></table>" : "<p style='padding:20px;'>No Records Found.</p>";
+        openModal('dataListModal');
+    }
+
+    function editData(rowId) {
+        let item = db.entries.find(e => e.rowId == rowId);
+        if(item) {
+            document.getElementById('editRowIndex').value = rowId;
+            document.getElementById('bookingType').value = item.type; document.getElementById('cartonSize').value = item.size;
+            document.getElementById('autoDate').value = item.date; document.getElementById('trNo').value = item.tr;
+            document.getElementById('orderNo').value = item.order; document.getElementById('unitName').value = item.unit;
+            qtyInputs.forEach((inp, i) => inp.value = item.vals[i]); document.getElementById('rowTotal').value = item.total;
+            document.getElementById('saveBtn').innerText = "Update Data"; document.getElementById('cancelEditBtn').classList.remove('hidden');
+            closeModal('dataListModal'); goBackToEntry();
+        }
+    }
+
+    async function addNewSize() {
+        let v = document.getElementById('newSizeInput').value.trim();
+        if(v) {
+            db.sizes.push(v); updateDropdowns();
+            fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({action: "addSize", newSize: v}) });
+            document.getElementById('newSizeInput').value = '';
+        }
+    }
+
+    function refreshSummary() {
+        document.getElementById('sumSizeFilter').selectedIndex = 0;
+        document.getElementById('sumUnitFilter').selectedIndex = 0;
+        document.getElementById('searchOrder').value = '';
+        document.getElementById('summaryArea').classList.add('hidden');
+    }
+
+    async function goToSummary() { document.getElementById('entryPage').classList.add('hidden'); document.getElementById('summaryPage').classList.remove('hidden'); await fetchCloudData(); refreshSummary(); }
+</script>
+</body>
+</html>
